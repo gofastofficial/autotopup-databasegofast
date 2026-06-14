@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoFast - Auto Top Up & Fee Manager</title>
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --black: #111827;
+            --white: #ffffff;
+            --bg: #f4f7f6;
+            --gray: #9ca3af;
+            --gray-light: #e5e7eb;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+            --warning: #f59e0b;
+            --warning-bg: #fef3c7;
+            --blue-light: #dbeafe;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--black); }
+
+        header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: var(--white); padding: 1.5rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .logo { font-size: 1.5rem; font-weight: bold; letter-spacing: 1px; }
+        .logo span { color: var(--black); }
+        .support-text { font-size: 0.8rem; opacity: 0.9; }
+
+        nav { background: var(--white); padding: 0 2rem; border-bottom: 1px solid var(--gray-light); display: flex; gap: 1rem; overflow-x: auto;}
+        .tab-btn { padding: 1rem 1.5rem; border: none; background: none; font-weight: 600; color: var(--gray); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.3s; white-space: nowrap;}
+        .tab-btn:hover { color: var(--primary); }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        .container { padding: 2rem; max-width: 1400px; margin: 0 auto; display: none; animation: fadeIn 0.3s; }
+        .container.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .card { background: var(--white); border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid var(--primary); }
+        .card h3 { font-size: 0.9rem; color: var(--gray); text-transform: uppercase; margin-bottom: 0.5rem; }
+        .card .value { font-size: 1.8rem; font-weight: bold; color: var(--black); }
+        .card.alert-card { border-left-color: var(--danger); background-color: var(--danger-bg); }
+        
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+        input, select, textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--gray-light); border-radius: 6px; font-size: 1rem; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); }
+        
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: var(--white); }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-danger { background: var(--danger); color: var(--white); }
+        .btn-black { background: var(--black); color: var(--white); }
+        .btn-black:hover { background: #374151; }
+        .btn-outline { background: var(--white); color: var(--primary-dark); border: 1px solid var(--primary-dark); }
+
+        .table-wrapper { background: var(--white); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 0.85rem 1rem; border: 1px solid var(--gray-light); }
+        th { background: #f9fafb; font-weight: 600; color: var(--gray); font-size: 0.85rem; }
+        tr:hover { background: #f9fafb; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .fw-bold { font-weight: bold; }
+        .bg-highlight { background-color: var(--blue-light) !important; color: var(--black); }
+        
+        .badge { padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.8rem; font-weight: bold; }
+        .badge-danger { background: var(--danger-bg); color: var(--danger); }
+        .badge-warning { background: var(--warning-bg); color: var(--warning); }
+        .badge-success { background: #d1fae5; color: var(--primary-dark); }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
+        .panel { background: var(--white); padding: 1.5rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;}
+        .flex-row { display: flex; gap: 1rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">GOFAST <span>ADMIN</span></div>
+        <div class="support-text">GoFast Official System</div>
+    </header>
+
+    <nav>
+        <button class="tab-btn active" onclick="switchTab('dashboard')">Dashboard & Profit</button>
+        <button class="tab-btn" onclick="switchTab('transaction')">Input Transaksi</button>
+        <button class="tab-btn" onclick="switchTab('history')">History & Laporan</button>
+        <button class="tab-btn" onclick="switchTab('data')">Data & Backup</button>
+    </nav>
+
+    <div id="dashboard" class="container active">
+        <div class="grid-4">
+            <div class="card">
+                <h3>Total Top Up Hari Ini</h3>
+                <div class="value" id="dash-topup-today">Rp 0</div>
+            </div>
+            <div class="card">
+                <h3>Fee Admin Hari Ini</h3>
+                <div class="value" id="dash-fee-today">Rp 0</div>
+            </div>
+            <div class="card">
+                <h3>Fee Admin (7 Hari Terakhir)</h3>
+                <div class="value" id="dash-fee-weekly">Rp 0</div>
+            </div>
+            <div class="card alert-card">
+                <h3>Driver Saldo Minus / Limit</h3>
+                <div class="value" id="dash-alert-driver" style="color: var(--danger);">0</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Alokasi Omset & Bagi Hasil (Periode Aktif)</h2>
+                    <span style="font-size: 0.85rem; color: var(--gray);">Perhitungan berdasarkan total Fee Admin yang terkumpul sejak reset terakhir.</span>
+                </div>
+                <div class="flex-row" style="align-items: center;">
+                    <div style="text-align: right;">
+                        <label style="margin:0; font-size:0.8rem;">Input Pengeluaran Operasional:</label>
+                        <input type="number" id="inputPengeluaran" placeholder="0" style="width: 150px; padding: 0.4rem; margin-top: 0.2rem;" onkeyup="updateProfitSharing()">
+                    </div>
+                    <button class="btn btn-outline" onclick="exportProfitExcel()">📥 Tarik Excel Alokasi</button>
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Jabatan</th>
+                            <th class="text-right">Minimal Omset</th>
+                            <th class="text-right">Pencapaian Target Omset (%)</th>
+                            <th class="text-right">Gaji+Reward (Rp)</th>
+                            <th class="text-right">Pengeluaran</th>
+                            <th class="text-right bg-highlight">Omset Bersih</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profitTableBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="panel">
+                <h2 style="margin-bottom: 1rem;">Tambah Driver</h2>
+                <form id="formDriver" onsubmit="addDriver(event)">
+                    <div class="form-group">
+                        <label>Nama Driver</label>
+                        <input type="text" id="driverName" required placeholder="Masukkan nama...">
+                    </div>
+                    <div class="form-group">
+                        <label>Nomor HP / ID</label>
+                        <input type="text" id="driverPhone" required placeholder="08...">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Simpan Driver</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Daftar Driver</h2>
+                    <span style="font-size: 0.9rem; color: var(--gray);">Auto refresh</span>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>ID/Phone</th>
+                                <th>Saldo Saat Ini</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driverTableBody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="transaction" class="container">
+        <div class="grid-2">
+            <div class="panel">
+                <h2 style="margin-bottom: 1rem;">Input Transaksi / Order</h2>
+                <form id="formTransaction" onsubmit="processTransaction(event)">
+                    <div class="form-group">
+                        <label>Pilih Driver</label>
+                        <select id="trxDriver" required></select>
+                    </div>
+                    <div class="flex-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Jenis Layanan</label>
+                            <select id="trxService" required>
+                                <option value="Ride">GoFast Ride</option>
+                                <option value="Car">GoFast Car (Travel/Private)</option>
+                                <option value="Courier">GoFast Courier</option>
+                                <option value="Express">GoFast Express</option>
+                                <option value="Food">RA Food Delivery</option>
+                                <option value="PPOB">GoFast Pay (PPOB)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Nama Customer</label>
+                            <input type="text" id="trxCustomer" required placeholder="Nama...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Harga Jasa (Rp)</label>
+                        <input type="number" id="trxAmount" required placeholder="Contoh: 10000" onkeyup="calculateFeePreview()">
+                        <small style="color: var(--gray); margin-top: 5px; display: block;">*Fee Admin 15%: <strong id="feePreview">Rp 0</strong> akan dipotong dari saldo driver.</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Catatan (Opsional)</label>
+                        <input type="text" id="trxNotes" placeholder="Cth: Titik jemput di...">
+                    </div>
+                    <button type="submit" class="btn btn-black" style="width: 100%;">Proses Order & Potong Saldo</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2 style="margin-bottom: 1rem;">Top Up Saldo Driver</h2>
+                <form id="formTopUp" onsubmit="processTopUp(event)">
+                    <div class="form-group">
+                        <label>Pilih Driver</label>
+                        <select id="topupDriver" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Nominal Top Up (Rp)</label>
+                        <input type="number" id="topupAmount" required placeholder="Contoh: 50000">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Proses Top Up</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="history" class="container">
+        <div class="panel" style="margin-bottom: 1rem;">
+            <div class="flex-row" style="align-items: flex-end;">
+                <div class="form-group" style="flex: 1; margin: 0;">
+                    <label>Cari Driver</label>
+                    <input type="text" id="filterDriver" placeholder="Nama..." onkeyup="renderHistory()">
+                </div>
+                <div class="form-group" style="flex: 1; margin: 0;">
+                    <label>Filter Tipe</label>
+                    <select id="filterType" onchange="renderHistory()">
+                        <option value="ALL">Semua Transaksi</option>
+                        <option value="ORDER">Order (Potongan Admin)</option>
+                        <option value="TOPUP">Top Up Saldo</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1; margin: 0;">
+                    <label>Bulan (Format YYYY-MM)</label>
+                    <input type="month" id="filterDate" onchange="renderHistory()">
+                </div>
+                <button class="btn btn-black" onclick="renderHistory()">Filter</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 style="margin-bottom: 1rem;">Riwayat Transaksi</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu (Auto)</th>
+                            <th>Kode</th>
+                            <th>Driver</th>
+                            <th>Tipe/Layanan</th>
+                            <th>Nominal / Jasa</th>
+                            <th>Fee Admin (15%)</th>
+                            <th>Saldo Akhir</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="data" class="container">
+        <div class="grid-2">
+            <div class="panel">
+                <h2 style="margin-bottom: 1rem;">Backup & Restore (JSON)</h2>
+                <p style="margin-bottom: 1rem; color: var(--gray);">Amankan data Anda. Simpan file backup secara berkala.</p>
+                <div class="flex-row">
+                    <button class="btn btn-primary" onclick="exportJSON()">⬇️ Download Backup (JSON)</button>
+                </div>
+                <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--gray-light);">
+                <div class="form-group">
+                    <label>Restore Data</label>
+                    <input type="file" id="importFile" accept=".json">
+                    <button class="btn btn-black" onclick="importJSON()" style="margin-top: 0.5rem;">⬆️ Upload & Restore</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2 style="margin-bottom: 1rem;">Export & Reset</h2>
+                <button class="btn btn-primary" onclick="exportCSV()" style="margin-bottom: 1rem; width: 100%;">📊 Export Laporan Transaksi (CSV)</button>
+                
+                <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--gray-light);">
+                
+                <h3 style="margin-bottom: 0.5rem; color: var(--danger);">Reset Data Laporan Dashboard</h3>
+                <p style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--gray);">Perhatian: Fitur ini akan mengosongkan angka statistik "Total Omset" dan "Alokasi" untuk memulai periode baru. Saldo driver dan riwayat transaksi tetap aman.</p>
+                <button class="btn btn-danger" onclick="resetStats()">🔄 Reset Statistik Dashboard (Mulai Baru)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA INITIALIZATION ---
+        let drivers = JSON.parse(localStorage.getItem('gf_drivers')) || [];
+        let transactions = JSON.parse(localStorage.getItem('gf_trx')) || [];
+        let lastReset = localStorage.getItem('gf_last_reset') || new Date('2020-01-01').toISOString();
+        let savedPengeluaran = localStorage.getItem('gf_pengeluaran') || "";
+        document.getElementById('inputPengeluaran').value = savedPengeluaran;
+
+        // --- PROFIT SHARING CONFIGURATION ---
+        const TARGET_OMSET = 4000000;
+        const profitConfig = [
+            { role: 'Operator 1', minTarget: 500000, percent: 0.125 },
+            { role: 'Operator 2', minTarget: 500000, percent: 0.125 },
+            { role: 'Editor', minTarget: 450000, percent: 0.1125 },
+            { role: 'Kas', minTarget: 400000, percent: 0.10 },
+            { role: 'Perjuangan', minTarget: 1000000, percent: 0.25 },
+            { role: 'Owner', minTarget: 575000, percent: 0.14375 },
+            { role: 'Pemegang Saham', minTarget: 575000, percent: 0.14375 }
+        ];
+
+        // --- UTILS ---
+        const formatIDR = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
+        const generateCode = (type) => `GF${type === 'TOPUP' ? 'TU' : 'OR'}-${Date.now().toString().slice(-6)}`;
+        
+        const getLocalYYYYMMDD = (d) => {
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0') + "-" + String(d.getDate()).padStart(2, '0');
+        };
+
+        const saveState = () => {
+            localStorage.setItem('gf_drivers', JSON.stringify(drivers));
+            localStorage.setItem('gf_trx', JSON.stringify(transactions));
+            updateUI();
+        };
+
+        // --- TAB NAVIGATION ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            if(tabId === 'history') renderHistory();
+        }
+
+        // --- MODULE 1: DRIVER CRUD ---
+        function addDriver(e) {
+            e.preventDefault();
+            const name = document.getElementById('driverName').value;
+            const phone = document.getElementById('driverPhone').value;
+            drivers.push({ id: Date.now().toString(), name, phone, balance: 0 });
+            document.getElementById('formDriver').reset();
+            saveState();
+        }
+
+        function deleteDriver(id) {
+            if(confirm("Yakin hapus driver ini? Transaksi lamanya akan tetap ada namun driver terhapus dari list.")) {
+                drivers = drivers.filter(d => d.id !== id);
+                saveState();
+            }
+        }
+
+        // --- MODULE 2: TRANSACTION ENGINE ---
+        function calculateFeePreview() {
+            const amount = parseFloat(document.getElementById('trxAmount').value) || 0;
+            document.getElementById('feePreview').innerText = formatIDR(amount * 0.15);
+        }
+
+        function processTopUp(e) {
+            e.preventDefault();
+            const driverId = document.getElementById('topupDriver').value;
+            const amount = parseFloat(document.getElementById('topupAmount').value);
+            executeTransaction('TOPUP', driverId, amount, 0, 'Top Up Saldo', 'Admin', '');
+            document.getElementById('formTopUp').reset();
+            alert('Top up berhasil!');
+        }
+
+        function processTransaction(e) {
+            e.preventDefault();
+            const driverId = document.getElementById('trxDriver').value;
+            const service = document.getElementById('trxService').value;
+            const customer = document.getElementById('trxCustomer').value;
+            const amount = parseFloat(document.getElementById('trxAmount').value);
+            const notes = document.getElementById('trxNotes').value;
+            
+            const adminFee = amount * 0.15; // 15% system
+            
+            executeTransaction('ORDER', driverId, amount, adminFee, service, customer, notes);
+            document.getElementById('formTransaction').reset();
+            document.getElementById('feePreview').innerText = 'Rp 0';
+            alert('Order berhasil diproses. Saldo dipotong 15% otomatis.');
+        }
+
+        function executeTransaction(type, driverId, amount, adminFee, service, customer, notes) {
+            const driverIndex = drivers.findIndex(d => d.id === driverId);
+            if(driverIndex === -1) return;
+
+            if (type === 'TOPUP') {
+                drivers[driverIndex].balance += amount;
+            } else {
+                drivers[driverIndex].balance -= adminFee;
+            }
+
+            const trx = {
+                id: generateCode(type),
+                type,
+                driverId,
+                driverName: drivers[driverIndex].name,
+                amount,
+                adminFee,
+                service,
+                customer,
+                notes,
+                date: new Date().toISOString(),
+                balanceAfter: drivers[driverIndex].balance
+            };
+
+            transactions.unshift(trx);
+            saveState();
+        }
+
+        // --- UI UPDATERS ---
+        function updateUI() {
+            renderDriverTable();
+            renderDriverDropdowns();
+            updateDashboard();
+            updateProfitSharing();
+        }
+
+        function renderDriverTable() {
+            const tbody = document.getElementById('driverTableBody');
+            tbody.innerHTML = '';
+            
+            drivers.forEach(d => {
+                let statusBadge = `<span class="badge badge-success">Aman</span>`;
+                if (d.balance < 0) {
+                    statusBadge = `<span class="badge badge-danger">URGENT: Minus</span>`;
+                } else if (d.balance < 2000) {
+                    statusBadge = `<span class="badge badge-warning">Alert: < 2000</span>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${d.name}</strong></td>
+                        <td>${d.phone}</td>
+                        <td style="color: ${d.balance < 0 ? 'var(--danger)' : 'inherit'}; font-weight: bold;">
+                            ${formatIDR(d.balance)}
+                        </td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <button onclick="deleteDriver('${d.id}')" class="badge badge-danger" style="border:none; cursor:pointer;">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderDriverDropdowns() {
+            const options = drivers.map(d => `<option value="${d.id}">${d.name} (Saldo: ${formatIDR(d.balance)})</option>`).join('');
+            document.getElementById('trxDriver').innerHTML = options;
+            document.getElementById('topupDriver').innerHTML = options;
+        }
+
+        function updateDashboard() {
+            const now = new Date();
+            const todayStr = getLocalYYYYMMDD(now);
+            const resetDate = new Date(lastReset);
+            
+            let topupToday = 0, feeToday = 0, feeWeekly = 0;
+            let alertCount = 0;
+
+            transactions.forEach(t => {
+                const trxDateObj = new Date(t.date);
+                const tDateStr = getLocalYYYYMMDD(trxDateObj);
+                
+                if (trxDateObj >= resetDate) {
+                    if (t.type === 'TOPUP' && tDateStr === todayStr) topupToday += t.amount;
+                    if (t.type === 'ORDER') {
+                        if (tDateStr === todayStr) feeToday += t.adminFee;
+                        const diffTime = Math.abs(now - trxDateObj);
+                        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                        if(diffDays <= 7) feeWeekly += t.adminFee;
+                    }
+                }
+            });
+
+            drivers.forEach(d => { if (d.balance < 2000) alertCount++; });
+
+            document.getElementById('dash-topup-today').innerText = formatIDR(topupToday);
+            document.getElementById('dash-fee-today').innerText = formatIDR(feeToday);
+            document.getElementById('dash-fee-weekly').innerText = formatIDR(feeWeekly);
+            document.getElementById('dash-alert-driver').innerText = alertCount + " Driver";
+        }
+
+        // --- PROFIT SHARING ENGINE ---
+        function updateProfitSharing() {
+            const resetDate = new Date(lastReset);
+            let totalOmset = 0; // Total Pencapaian Target Omset (Dari total Admin Fee 15%)
+
+            // Hitung total Omset dari semua Fee Admin sejak reset terakhir
+            transactions.forEach(t => {
+                if (new Date(t.date) >= resetDate && t.type === 'ORDER') {
+                    totalOmset += t.adminFee;
+                }
+            });
+
+            // Ambil dan simpan pengeluaran manual
+            let pengeluaranStr = document.getElementById('inputPengeluaran').value;
+            localStorage.setItem('gf_pengeluaran', pengeluaranStr);
+            let pengeluaran = parseFloat(pengeluaranStr) || 0;
+            
+            let omsetBersih = totalOmset - pengeluaran;
+            let percentPencapaian = TARGET_OMSET > 0 ? (totalOmset / TARGET_OMSET) * 100 : 0;
+
+            const tbody = document.getElementById('profitTableBody');
+            tbody.innerHTML = '';
+
+            // ROW 1: HEADER SUMMARY
+            tbody.innerHTML += `
+                <tr style="background-color: var(--white); font-weight: bold;">
+                    <td></td>
+                    <td class="text-right">${formatIDR(TARGET_OMSET)}</td>
+                    <td class="text-right" style="color: var(--primary-dark); font-size:1.1em;">${formatIDR(totalOmset)}</td>
+                    <td class="text-right"></td>
+                    <td class="text-right" style="color: var(--danger);">${formatIDR(pengeluaran)}</td>
+                    <td class="text-right bg-highlight">${formatIDR(omsetBersih)}</td>
+                </tr>
+            `;
+
+            // ROWS: DETAIL ALOKASI
+            profitConfig.forEach((item, index) => {
+                let gajiReward = totalOmset * item.percent;
+                
+                // Menyamakan layout Excel (hanya show omset pencapaian di row pertama dst)
+                let cellPencapaian = index < 3 ? `${percentPencapaian.toFixed(0)}%` : '';
+                let cellMinOmset = index < 3 ? formatIDR(item.minTarget) : '';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.role}</td>
+                        <td class="text-right">${cellMinOmset}</td>
+                        <td class="text-right">${cellPencapaian}</td>
+                        <td class="text-right fw-bold">${formatIDR(gajiReward)}</td>
+                        <td></td>
+                        <td class="bg-highlight"></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- HISTORY ENGINE ---
+        function renderHistory() {
+            const filterDriver = document.getElementById('filterDriver').value.toLowerCase();
+            const filterType = document.getElementById('filterType').value;
+            const filterDate = document.getElementById('filterDate').value; 
+            
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = '';
+
+            let filtered = transactions.filter(t => {
+                let match = true;
+                const trxDateObj = new Date(t.date);
+                const yyyy_mm = trxDateObj.getFullYear() + "-" + String(trxDateObj.getMonth() + 1).padStart(2, '0');
+
+                if (filterDriver && !t.driverName.toLowerCase().includes(filterDriver)) match = false;
+                if (filterType !== 'ALL' && t.type !== filterType) match = false;
+                if (filterDate && yyyy_mm !== filterDate) match = false;
+                return match;
+            });
+
+            filtered.forEach(t => {
+                const d = new Date(t.date);
+                const formattedDate = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+                
+                let tipeBadge = t.type === 'TOPUP' 
+                    ? `<span class="badge badge-success">Top Up</span>` 
+                    : `<span class="badge badge-warning">${t.service}</span>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-size: 0.85rem; color: var(--gray);">${formattedDate}</td>
+                        <td style="font-size: 0.85rem;">${t.id}</td>
+                        <td><strong>${t.driverName}</strong></td>
+                        <td>${tipeBadge}</td>
+                        <td>${formatIDR(t.amount)}</td>
+                        <td style="color: var(--danger); font-weight: bold;">
+                            ${t.type === 'ORDER' ? '- ' + formatIDR(t.adminFee) : '-'}
+                        </td>
+                        <td>${formatIDR(t.balanceAfter)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- EXPORT & IMPORT ---
+        function exportProfitExcel() {
+            const resetDate = new Date(lastReset);
+            let totalOmset = 0;
+            transactions.forEach(t => {
+                if (new Date(t.date) >= resetDate && t.type === 'ORDER') totalOmset += t.adminFee;
+            });
+            let pengeluaran = parseFloat(document.getElementById('inputPengeluaran').value) || 0;
+            let omsetBersih = totalOmset - pengeluaran;
+
+            let csv = "Jabatan,Minimal Omset,Pencapaian Target Omset,Gaji+Reward,Pengeluaran,Omset Bersih\n";
+            csv += `,Rp ${TARGET_OMSET},Rp ${totalOmset},,Rp ${pengeluaran},Rp ${omsetBersih}\n`;
+
+            profitConfig.forEach((item, index) => {
+                let gajiReward = totalOmset * item.percent;
+                let cellMinOmset = index < 3 ? `Rp ${item.minTarget}` : '';
+                let cellPencapaian = index < 3 ? `${(totalOmset/TARGET_OMSET*100).toFixed(0)}%` : '';
+                csv += `${item.role},${cellMinOmset},${cellPencapaian},Rp ${gajiReward},,\n`;
+            });
+
+            const a = document.createElement('a');
+            a.href = encodeURI("data:text/csv;charset=utf-8," + csv);
+            a.download = `GoFast_Bagi_Hasil_${getLocalYYYYMMDD(new Date())}.csv`;
+            a.click();
+        }
+
+        function exportCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Tanggal,Kode,Driver,Tipe,Layanan,Harga Jasa/Topup,Fee Admin,Saldo Akhir\n";
+            transactions.forEach(t => {
+                let row = `${t.date},${t.id},${t.driverName},${t.type},${t.service},${t.amount},${t.type === 'ORDER'? t.adminFee : 0},${t.balanceAfter}`;
+                csvContent += row + "\n";
+            });
+            const a = document.createElement('a');
+            a.href = encodeURI(csvContent);
+            a.download = `GoFast_Transaksi_${getLocalYYYYMMDD(new Date())}.csv`;
+            a.click();
+        }
+
+        function exportJSON() {
+            const data = { drivers, transactions, lastReset, pengeluaran: localStorage.getItem('gf_pengeluaran') };
+            const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `GoFast_Backup_${getLocalYYYYMMDD(new Date())}.json`;
+            a.click();
+        }
+
+        function importJSON() {
+            const file = document.getElementById('importFile').files[0];
+            if(!file) return alert('Pilih file JSON terlebih dahulu!');
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(data.drivers && data.transactions) {
+                        localStorage.setItem('gf_drivers', JSON.stringify(data.drivers));
+                        localStorage.setItem('gf_trx', JSON.stringify(data.transactions));
+                        if(data.lastReset) localStorage.setItem('gf_last_reset', data.lastReset);
+                        if(data.pengeluaran) localStorage.setItem('gf_pengeluaran', data.pengeluaran);
+                        alert('Data berhasil di-restore!');
+                        location.reload();
+                    } else { alert('Format file JSON tidak valid.'); }
+                } catch(err) { alert('Gagal membaca file!'); }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetStats() {
+            if(confirm("Yakin ingin mengosongkan statistik Dashboard dan hitungan Bagi Hasil? (Saldo driver & riwayat tidak dihapus).")) {
+                const now = new Date().toISOString();
+                localStorage.setItem('gf_last_reset', now);
+                lastReset = now;
+                document.getElementById('inputPengeluaran').value = "";
+                localStorage.setItem('gf_pengeluaran', "");
+                updateUI();
+                alert('Statistik Dashboard telah di-reset (kembali Rp 0).');
+            }
+        }
+
+        // --- INIT ---
+        window.onload = updateUI;
+    </script>
+</body>
+</html>
